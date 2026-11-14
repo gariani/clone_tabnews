@@ -1,4 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
+import activation from "models/activations.js";
 
 beforeAll(async () => {
   console.log("1. Waiting for services...");
@@ -15,6 +16,8 @@ beforeAll(async () => {
 }, 30000);
 
 describe("Use case: Registration Flow (all successful)", () => {
+  let createUserResponseBody;
+
   test("Create user account", async () => {
     const createUserResponse = await fetch(
       "http://localhost:3000/api/v1/users",
@@ -30,24 +33,34 @@ describe("Use case: Registration Flow (all successful)", () => {
       },
     );
     expect(createUserResponse.status).toBe(201);
-    const responseBody = await createUserResponse.json();
-    expect(responseBody).toEqual({
-      id: responseBody.id,
+
+    createUserResponseBody = await createUserResponse.json();
+
+    expect(createUserResponseBody).toEqual({
+      id: createUserResponseBody.id,
       username: "RegistrationFlow",
       features: ["read:activation_token"],
       email: "registration.flow@curso.dev",
-      password: responseBody.password,
-      updated_at: responseBody.updated_at,
-      created_at: responseBody.created_at,
+      password: createUserResponseBody.password,
+      updated_at: createUserResponseBody.updated_at,
+      created_at: createUserResponseBody.created_at,
     });
   });
 
   test("Receive activiation email", async () => {
     const lastEmail = await orchestrator.getLastEmail();
+
+    const activationToken = await activation.findOneByUserId(
+      createUserResponseBody.id,
+    );
+
+    console.log(lastEmail);
+
     expect(lastEmail.sender).toBe("<contato@fintab.com.br>");
     expect(lastEmail.recipients[0]).toBe("<registration.flow@curso.dev>");
     expect(lastEmail.subject).toBe("Ative seu cadastro no FinTab");
     expect(lastEmail.text).toContain("RegistrationFlow");
+    expect(lastEmail.text).toContain(`${activationToken.id}`);
   });
 
   test("Activate account", async () => {});

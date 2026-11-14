@@ -31,9 +31,19 @@ async function runInsertQuery(userId, expiresAt) {
   return results.rows[0];
 }
 
+async function findOneByUserId(userId) {
+  const results = await database.query({
+    text: `SELECT * FROM user_activation_token WHERE user_id = $1 LIMIT 1;`,
+    values: [userId],
+  });
+
+  return results.rows[0];
+}
+
 const activation = {
   sendEmailActivator,
   create,
+  findOneByUserId,
 };
 
 export default activation;

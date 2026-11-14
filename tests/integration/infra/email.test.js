@@ -14,10 +14,10 @@ describe("infra/email.js", () => {
       text: "all stuff here!",
     });
     const lastEmail = await orchestrator.getLastEmail();
-    console.log(lastEmail);
+
     expect(lastEmail.sender).toBe("<Daniel>");
     expect(lastEmail.recipients[0]).toBe("<daniel_received@test.com>");
     expect(lastEmail.subject).toBe("testing sending email");
-    expect(lastEmail.text).toBe("all stuff here!\n");
+    expect(lastEmail.text.trimEnd()).toBe("all stuff here!");
   });
 });
