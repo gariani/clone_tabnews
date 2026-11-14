@@ -25,5 +25,12 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  mailcatcher:
+    container_name: "mailcatcher-dev"
+    image: "sj26/mailcatcher"
+    ports:
+      - "1025:1025"
+      - "1080:1080"
+
 volumes:
   pgdata:

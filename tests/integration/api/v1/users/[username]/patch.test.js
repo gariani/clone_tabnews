@@ -33,10 +33,12 @@ describe("PATCH /api/v1/users/[username]", () => {
     test("With existent 'username'", async () => {
       const user1 = await orchestrator.createUser({
         username: "user1",
+        features: ["read:activation_token"],
       });
 
       const user2 = await orchestrator.createUser({
         username: "user2",
+        features: ["read:activation_token"],
       });
 
       const user3Response = await fetch(
@@ -66,11 +68,13 @@ describe("PATCH /api/v1/users/[username]", () => {
     test("With existent 'email'", async () => {
       const user3 = await orchestrator.createUser({
         username: "user3",
+        features: ["read:activation_token"],
         email: "user3@gmail.com",
       });
 
       const user4 = await orchestrator.createUser({
         username: "user4",
+        features: ["read:activation_token"],
         email: "user4@gmail.com",
       });
 
@@ -130,6 +134,7 @@ describe("PATCH /api/v1/users/[username]", () => {
     test("With new 'password'", async () => {
       await orchestrator.createUser({
         username: "newpassworduser1",
+        features: ["read:activation_token"],
         email: "newpassworduser1@gmail.com",
       });
 
@@ -153,6 +158,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect(response3Body).toEqual({
         id: response3Body.id,
         username: "newpassworduser1",
+        features: ["read:activation_token"],
         email: "newpassworduser1@gmail.com",
         password: response3Body.password,
         created_at: response3Body.created_at,

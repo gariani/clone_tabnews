@@ -1,4 +1,4 @@
-const nextJest = require("next/jest");
+import nextJest from "next/jest.js";
 
 const createJestConfig = nextJest({
   dir: "./",
@@ -7,9 +7,8 @@ const createJestConfig = nextJest({
 const customJestConfig = {
   moduleDirectories: ["node_modules", "<rootDir>"],
   testTimeout: 60000,
-
-  transformIgnorePatterns: ["/node_modules/(?!(uuid)/)"],
-  transformIgnorePatterns: ["/node_modules/(?!(?:@faker-js/faker)/)"],
+  setupFiles: ["<rootDir>/jest.setup.js"],
+  transformIgnorePatterns: ["/node_modules/(?!(?:uuid|@faker-js/faker)/)"],
 };
 
-module.exports = createJestConfig(customJestConfig);
+export default createJestConfig(customJestConfig);

@@ -6,10 +6,15 @@ async function create(userInputValues) {
   await validateField("username", userInputValues.username);
   await validateField("email", userInputValues.email);
   const hash = await hashPassword(userInputValues);
-
   userInputValues.password = hash;
 
+  await injectDefaultFeaturesInObject(userInputValues);
+
   return await runInsertQuery(userInputValues);
+}
+
+async function injectDefaultFeaturesInObject(userInputValues) {
+  userInputValues.features = ["read:activation_token"];
 }
 
 async function hashPassword(userInputValues) {
@@ -45,11 +50,12 @@ async function checkAlreadyExists(field, value) {
 
 async function runInsertQuery(userInputValues) {
   const results = await database.query({
-    text: "INSERT INTO users (username, email, password) VALUES ($1, $2, $3) RETURNING *;",
+    text: "INSERT INTO users (username, email, password, features) VALUES ($1, $2, $3, $4) RETURNING *;",
     values: [
       userInputValues.username,
       userInputValues.email,
       userInputValues.password,
+      userInputValues.features,
     ],
   });
 

@@ -19,6 +19,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "daniel",
+          features: ["read:activation_token"],
           email: "danielgrafael@gmail.com",
           password: "test",
         }),
@@ -31,6 +32,7 @@ describe("POST /api/v1/users", () => {
       expect(responseBody).toEqual({
         id: responseBody.id,
         username: "daniel",
+        features: ["read:activation_token"],
         email: "danielgrafael@gmail.com",
         password: responseBody.password,
         created_at: responseBody.created_at,
@@ -63,6 +65,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "duplicatedemail1",
+          features: ["read:activation_token"],
           email: "duplicateemail1@gmail.com",
           password: "test",
         }),
@@ -77,6 +80,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "duplicatedemail2",
+          features: ["read:activation_token"],
           email: "duplicateemail1@gmail.com",
           password: "test",
         }),
@@ -101,6 +105,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "duplicatedusername",
+          features: ["read:activation_token"],
           email: "nonDuplicatedEmail@gmail.com",
           password: "test",
         }),
@@ -115,6 +120,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "duplicatedusername",
+          features: ["read:activation_token"],
           email: "duplicateemai2@gmail.com",
           password: "test",
         }),
@@ -139,6 +145,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "",
+          features: ["read:activation_token"],
           email: "nonDuplicatedEmail@gmail.com",
           password: "test",
         }),
@@ -164,6 +171,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           username: "username",
+          features: ["read:activation_token"],
           email: "",
           password: "test",
         }),

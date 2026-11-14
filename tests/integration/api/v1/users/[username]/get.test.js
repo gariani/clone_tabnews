@@ -12,6 +12,7 @@ describe("GET /api/v1/users/[username]", () => {
     test("With exact case match", async () => {
       await orchestrator.createUser({
         username: "SameCase",
+        features: ["read:activation_token"],
         email: "SameCase@gmail.com",
         password: "test",
       });
@@ -24,6 +25,7 @@ describe("GET /api/v1/users/[username]", () => {
       expect(body).toEqual({
         id: body.id,
         username: "SameCase",
+        features: ["read:activation_token"],
         email: "SameCase@gmail.com",
         password: body.password,
         created_at: body.created_at,
@@ -34,6 +36,7 @@ describe("GET /api/v1/users/[username]", () => {
     test("With case mismatch", async () => {
       await orchestrator.createUser({
         username: "DifferentCase",
+        features: ["read:activation_token"],
         email: "DifferentCase@gmail.com",
         password: "test",
       });
@@ -48,6 +51,7 @@ describe("GET /api/v1/users/[username]", () => {
       expect(body).toEqual({
         id: body.id,
         username: "DifferentCase",
+        features: ["read:activation_token"],
         email: "DifferentCase@gmail.com",
         password: body.password,
         created_at: body.created_at,

@@ -14,6 +14,7 @@ describe("GET /api/v1/user", () => {
     test("With valid session", async () => {
       const createUser = await orchestrator.createUser({
         username: "UserWithValidSession",
+        features: ["read:activation_token"],
       });
 
       const sessionObject = await orchestrator.createSession(createUser.id);
@@ -40,6 +41,7 @@ describe("GET /api/v1/user", () => {
         password: responseBody.password,
         updated_at: responseBody.updated_at,
         username: responseBody.username,
+        features: responseBody.features,
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);
@@ -104,6 +106,7 @@ describe("GET /api/v1/user", () => {
 
       const createUser = await orchestrator.createUser({
         username: "UserWithExpiredSession",
+        features: ["read:activation_token"],
       });
 
       const sessionObject = await orchestrator.createSession(createUser.id);
@@ -135,6 +138,7 @@ describe("GET /api/v1/user", () => {
       });
       const createdUser = await orchestrator.createUser({
         username: "SessionAboutToBeInvalid",
+        features: ["read:activation_token"],
       });
 
       const sessionObject = await orchestrator.createSession(createdUser.id);
@@ -154,6 +158,7 @@ describe("GET /api/v1/user", () => {
       expect(responseBody).toEqual({
         id: createdUser.id,
         username: "SessionAboutToBeInvalid",
+        features: ["read:activation_token"],
         email: createdUser.email,
         password: createdUser.password,
         created_at: createdUser.created_at.toISOString(),
