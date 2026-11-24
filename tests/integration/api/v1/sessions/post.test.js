@@ -3,6 +3,7 @@ import password from "models/password";
 import { version as uuidVersion } from "uuid";
 import session from "models/session.js";
 import setCookieParser from "set-cookie-parser";
+import user from "models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -97,6 +98,8 @@ describe("POST /api/v1/users", () => {
         email: "tudo.correto@gmail.com",
         password: "tudocorreto",
       });
+
+      await orchestrator.createActiveUser(createdUser);
 
       const response2 = await fetch("http://localhost:3000/api/v1/sessions", {
         method: "POST",

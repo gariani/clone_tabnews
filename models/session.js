@@ -33,10 +33,6 @@ async function runSelectQuery(token) {
     text: `SELECT * FROM sessions WHERE token = $1 AND expires_at > NOW() LIMIT 1;`,
     values: [token],
   });
-
-  if (results.rowCount === 0) {
-    return null;
-  }
   if (results.rowCount > 0) {
     return results.rows[0];
   }

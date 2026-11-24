@@ -4,6 +4,7 @@ import migrator from "models/migrator.js";
 import users from "models/user.js";
 import session from "models/session.js";
 import email from "infra/email.js";
+import activation from "models/activations.js";
 import { randomUUID } from "node:crypto";
 
 const emailHttpUrl = `http://${process.env.EMAIL_HTTP_HOST}:${process.env.EMAIL_HTTP_PORT}`;
@@ -50,11 +51,12 @@ async function runPendingMigrations() {
   await migrator.runPendingMigrations();
 }
 
-async function createUser(userData) {
+async function createUser(userData = {}) {
   return await users.create({
-    username: userData?.username || `test-${randomUUID()}`.slice(0, 30),
-    email: userData?.email || `test-${randomUUID()}@example.com`.slice(0, 254),
-    password: userData?.password || "standard_password".slice(0, 60),
+    username: userData.username || `test-${randomUUID()}`.slice(0, 30),
+    email: userData.email || `test-${randomUUID()}@example.com`.slice(0, 254),
+    password: userData.password || "standard_password",
+    features: userData.features || [],
   });
 }
 
@@ -87,6 +89,15 @@ async function getLastEmail() {
   return lastEmailItem;
 }
 
+function extractUUID(text) {
+  const match = text.match(/[0-9a-fA-F-]{36}/);
+  return match ? match[0] : null;
+}
+
+async function createActiveUser(user) {
+  return await activation.activateUserByUserId(user.id);
+}
+
 const orchestrator = {
   waitForAllServices,
   clearDatabase,
@@ -96,6 +107,8 @@ const orchestrator = {
   sendEmail,
   clearEmail,
   getLastEmail,
+  extractUUID,
+  createActiveUser,
 };
 
 export default orchestrator;

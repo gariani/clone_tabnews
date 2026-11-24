@@ -14,10 +14,11 @@ describe("GET /api/v1/user", () => {
     test("With valid session", async () => {
       const createUser = await orchestrator.createUser({
         username: "UserWithValidSession",
-        features: ["read:activation_token"],
+        features: ["read:session"],
       });
 
       const sessionObject = await orchestrator.createSession(createUser.id);
+      const activatedUser = await orchestrator.createActiveUser(createUser);
 
       const response = await fetch("http://localhost:3000/api/v1/user", {
         headers: {
@@ -106,10 +107,12 @@ describe("GET /api/v1/user", () => {
 
       const createUser = await orchestrator.createUser({
         username: "UserWithExpiredSession",
-        features: ["read:activation_token"],
+        features: ["create:session", "read:session"],
       });
 
       const sessionObject = await orchestrator.createSession(createUser.id);
+
+      await orchestrator.createActiveUser(createUser);
 
       jest.useRealTimers();
 
@@ -142,6 +145,7 @@ describe("GET /api/v1/user", () => {
       });
 
       const sessionObject = await orchestrator.createSession(createdUser.id);
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
 
       jest.useRealTimers();
 
@@ -158,11 +162,11 @@ describe("GET /api/v1/user", () => {
       expect(responseBody).toEqual({
         id: createdUser.id,
         username: "SessionAboutToBeInvalid",
-        features: ["read:activation_token"],
+        features: ["create:session", "read:session", "update:user"],
         email: createdUser.email,
         password: createdUser.password,
         created_at: createdUser.created_at.toISOString(),
-        updated_at: createdUser.updated_at.toISOString(),
+        updated_at: activatedUser.updated_at.toISOString(),
       });
 
       expect(uuidVersion(responseBody.id)).toBe(4);

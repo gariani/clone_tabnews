@@ -1,12 +1,14 @@
 import { createRouter } from "next-connect";
-import { NotFoundError, AlreadyExistsError } from "infra/errors";
+import { ForbiddenError, NotFoundError } from "infra/errors.js";
 import controller from "infra/controllers.js";
+import authorization from "models/authorization.js";
 import user from "models/user.js";
 
 const router = createRouter();
 
+router.use(controller.injectAnonymousOrUser);
 router.get(getHandler);
-router.patch(patchHandler);
+router.patch(controller.canRequestMiddleware("update:user"), patchHandler);
 
 export default router.handler(controller.errorHandlers);
 
@@ -27,8 +29,10 @@ async function getHandler(request, response) {
 async function patchHandler(request, response) {
   const username = request.query.username;
   const userFound = await user.findOneByUsername(username);
+  const userTryingToPatch = request.context.user;
 
   if (!userFound) {
+    console.log(username);
     throw new NotFoundError({
       message: "Username not found",
       action: "Try another one",
@@ -36,6 +40,15 @@ async function patchHandler(request, response) {
   }
 
   const userInputValues = request.body;
+
+  const targetUser = await user.findOneByUsername(username);
+  if (!authorization.can(userTryingToPatch, "update:user", targetUser)) {
+    console.log(targetUser);
+    throw new ForbiddenError({
+      message: "This user does not have permission to update another user.",
+      action: "Check the user features and credentials.",
+    });
+  }
 
   if ("username" in userInputValues) {
     userFound.username = userInputValues.username;
@@ -53,5 +66,5 @@ async function patchHandler(request, response) {
 
   const updatedUser = await user.update(userFound);
 
-  if (updatedUser) return response.status(201).json(updatedUser);
+  if (updatedUser) return response.status(200).json(updatedUser);
 }

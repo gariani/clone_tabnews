@@ -1,8 +1,15 @@
-import email from "infra/email";
-import database from "infra/database";
-import webserver from "infra/webserver";
+import email from "infra/email.js";
+import database from "infra/database.js";
+import webserver from "infra/webserver.js";
+import user from "models/user.js";
+import authorization from "models/authorization";
+import { ForbiddenError } from "infra/errors";
 
 const EXPIRATION_IN_MILISECONDS = 60 * 15 * 1000;
+
+function getExpirationInMiliSeconds() {
+  return EXPIRATION_IN_MILISECONDS;
+}
 
 async function sendEmailActivator(user, activationToken) {
   await email.sendEmail({
@@ -40,10 +47,60 @@ async function findOneByUserId(userId) {
   return results.rows[0];
 }
 
+async function findOneByTokenId(tokenId) {
+  const results = await database.query({
+    text: `SELECT *
+            FROM user_activation_token
+           WHERE expires_at > NOW()
+             AND used_at IS NULL
+             AND id = $1::uuid`,
+    values: [tokenId],
+  });
+
+  return results.rows[0];
+}
+
+async function updateActivateAccount(tokenId) {
+  const results = await database.query({
+    text: `UPDATE
+              user_activation_token
+           SET used_at = timezone('utc', now()),
+               updated_at = timezone('utc', now())
+           WHERE id = $1
+           RETURNING *`,
+    values: [tokenId],
+  });
+
+  return results.rows[0];
+}
+
+async function activateUserByUserId(userId) {
+  const userToActivate = await user.findOneById(userId);
+
+  if (!authorization.can(userToActivate, "read:activation_token")) {
+    throw new ForbiddenError({
+      message: "You can not use this token anymore.",
+      action: "Contact support!",
+    });
+  }
+
+  const activateUser = await user.setFeatures(userId, [
+    "create:session",
+    "read:session",
+    "update:user",
+  ]);
+
+  return activateUser;
+}
+
 const activation = {
   sendEmailActivator,
   create,
   findOneByUserId,
+  findOneByTokenId,
+  updateActivateAccount,
+  activateUserByUserId,
+  getExpirationInMiliSeconds,
 };
 
 export default activation;

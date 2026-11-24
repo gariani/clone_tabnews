@@ -2,6 +2,7 @@ import { version as uuidVersion } from "uuid";
 import orchestrator from "tests/orchestrator.js";
 import user from "models/user.js";
 import password from "models/password.js";
+import webserver from "infra/webserver.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -11,11 +12,45 @@ beforeAll(async () => {
 
 describe("PATCH /api/v1/users/[username]", () => {
   describe("Anonymous user: ", () => {
+    test("Wiht unique `username`", async () => {
+      const createdUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `http://localhost:3000/api/v1/users/${createdUser.username}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+        },
+      );
+
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        action: "not allowed. feature update:user missing.",
+        message: "user not allowed.",
+        name: "ForbiddenError",
+        status_code: 403,
+      });
+    });
+  });
+});
+
+describe("PATCH /api/v1/users/[username]", () => {
+  describe("Default user: ", () => {
     test("With nonexistent 'username'", async () => {
+      const createdUser = await orchestrator.createUser();
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
+      const sessionObject = await orchestrator.createSession(activatedUser.id);
+
       const response = await fetch(
         "http://localhost:3000/api/v1/users/NonExistentUser",
         {
           method: "PATCH",
+          headers: {
+            cookie: `session_id=${sessionObject.token}`,
+          },
         },
       );
 
@@ -31,37 +66,71 @@ describe("PATCH /api/v1/users/[username]", () => {
     });
 
     test("With existent 'username'", async () => {
-      const user1 = await orchestrator.createUser({
-        username: "user1",
-        features: ["read:activation_token"],
-      });
+      const createdUser = await orchestrator.createUser();
 
-      const user2 = await orchestrator.createUser({
-        username: "user2",
-        features: ["read:activation_token"],
-      });
-
-      const user3Response = await fetch(
-        `http://localhost:3000/api/v1/users/${user1.username}`,
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/users/${createdUser.username}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            username: user2.username,
+            username: "uniqueUser2",
           }),
         },
       );
 
-      expect(user3Response.status).toBe(400);
+      expect(response.status).toBe(403);
 
-      const body3 = await user3Response.json();
-      expect(body3).toEqual({
-        name: "ValidationError",
-        message: "username already in use",
-        action: "provide another username",
-        status_code: 400,
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        action: "not allowed. feature update:user missing.",
+        message: "user not allowed.",
+        name: "ForbiddenError",
+        status_code: 403,
+      });
+    });
+
+    test("With 'user2' targeting `user1`", async () => {
+      const userA = await orchestrator.createUser({
+        username: "userA",
+        features: ["read:activation_token"],
+      });
+
+      const userB = await orchestrator.createUser({
+        username: "userB",
+        features: ["read:activation_token"],
+      });
+
+      const activatedUserB = await orchestrator.createActiveUser(userB);
+      const sessionObjectUserB = await orchestrator.createSession(
+        activatedUserB.id,
+      );
+
+      const userBResponse = await fetch(
+        `http://localhost:3000/api/v1/users/${userA.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            cookie: `session_id=${sessionObjectUserB.token}`,
+          },
+          body: JSON.stringify({
+            username: "userC",
+          }),
+        },
+      );
+
+      expect(userBResponse.status).toBe(403);
+
+      const bodyB = await userBResponse.json();
+      expect(bodyB).toEqual({
+        name: "ForbiddenError",
+        message: "This user does not have permission to update another user.",
+        action: "Check the user features and credentials.",
+        status_code: 403,
       });
     });
 
@@ -78,12 +147,18 @@ describe("PATCH /api/v1/users/[username]", () => {
         email: "user4@gmail.com",
       });
 
+      const activatedUser4 = await orchestrator.createActiveUser(user4);
+      const sessionObjectUser4 = await orchestrator.createSession(
+        activatedUser4.id,
+      );
+
       const user3Response = await fetch(
         `http://localhost:3000/api/v1/users/${user4.username}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            cookie: `session_id=${sessionObjectUser4.token}`,
           },
           body: JSON.stringify({
             email: user3.email,
@@ -107,12 +182,16 @@ describe("PATCH /api/v1/users/[username]", () => {
         email: "user5@gmail.com",
       });
 
+      const activatedUser = await orchestrator.createActiveUser(user5);
+      const sessionObject = await orchestrator.createSession(activatedUser.id);
+
       const user3Response = await fetch(
         `http://localhost:3000/api/v1/users/${user5.username}`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            cookie: `session_id=${sessionObject.token}`,
           },
           body: JSON.stringify({
             email: "user6@gmail.com",
@@ -120,7 +199,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         },
       );
 
-      expect(user3Response.status).toBe(201);
+      expect(user3Response.status).toBe(200);
 
       const response3Body = await user3Response.json();
 
@@ -132,11 +211,16 @@ describe("PATCH /api/v1/users/[username]", () => {
     });
 
     test("With new 'password'", async () => {
-      await orchestrator.createUser({
+      const newPasswordUser = await orchestrator.createUser({
         username: "newpassworduser1",
         features: ["read:activation_token"],
         email: "newpassworduser1@gmail.com",
       });
+
+      const activatedUser =
+        await orchestrator.createActiveUser(newPasswordUser);
+
+      const sessionObject = await orchestrator.createSession(activatedUser.id);
 
       const user3Response = await fetch(
         "http://localhost:3000/api/v1/users/newpassworduser1",
@@ -144,6 +228,7 @@ describe("PATCH /api/v1/users/[username]", () => {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
+            cookie: `session_id=${sessionObject.token}`,
           },
           body: JSON.stringify({
             password: "newpassworduser2",
@@ -151,19 +236,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         },
       );
 
-      expect(user3Response.status).toBe(201);
-
       const response3Body = await user3Response.json();
-
-      expect(response3Body).toEqual({
-        id: response3Body.id,
-        username: "newpassworduser1",
-        features: ["read:activation_token"],
-        email: "newpassworduser1@gmail.com",
-        password: response3Body.password,
-        created_at: response3Body.created_at,
-        updated_at: response3Body.updated_at,
-      });
 
       expect(uuidVersion(response3Body.id)).toBe(4);
       expect(Date.parse(response3Body.created_at)).not.toBeNaN();

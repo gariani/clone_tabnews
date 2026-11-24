@@ -1,5 +1,7 @@
 import session from "models/session";
 import * as cookie from "cookie";
+import user from "models/user.js";
+import authorization from "models/authorization.js";
 
 import {
   InternalServerError,
@@ -10,6 +12,7 @@ import {
   UnauthorizedError,
   AuthenticationError,
   InvalidSessionError,
+  ForbiddenError,
 } from "infra/errors";
 
 function onNoMatchHandler(request, response) {
@@ -25,12 +28,16 @@ function onErrorHandler(error, request, response) {
   } else if (error instanceof AlreadyExistsError) {
     return response.status(error.statusCode).json(error);
   } else if (error instanceof UnauthorizedError) {
+    clearSessionCookie(response);
     return response.status(error.statusCode).json(error);
   } else if (error instanceof AuthenticationError) {
     return response.status(error.statusCode).json(error);
   } else if (error instanceof InvalidSessionError) {
     return response.status(error.statusCode).json(error);
+  } else if (error instanceof ForbiddenError) {
+    return response.status(error.statusCode).json(error);
   }
+
   const publicErrorObject = new InternalServerError({
     cause: error,
     statusCode: error.statusCode,
@@ -62,6 +69,63 @@ function clearSessionCookie(response) {
   response.setHeader("Set-Cookie", setCookie);
 }
 
+async function injectAnonymousOrUser(request, response, next) {
+  if (request.cookies?.session_id) {
+    await injectAuthenticatedUser(request);
+    return next();
+  }
+
+  await injectAnonymousUser(request);
+  return next();
+}
+
+async function injectAuthenticatedUser(request) {
+  const sessionToken = request.cookies.session_id;
+  const sessionObject = await session.findOneValidByToken(sessionToken);
+
+  if (!sessionObject) {
+    throw new UnauthorizedError({
+      message: "Invalid session",
+      action: "Try to log in again!",
+    });
+  }
+
+  const userObject = await user.findOneById(sessionObject.user_id);
+
+  request.context = {
+    ...request.context,
+    user: userObject,
+  };
+
+  return userObject;
+}
+
+async function injectAnonymousUser(request) {
+  const injectAnonymousObject = {
+    features: ["read:activation_token", "create:session", "create:user"],
+  };
+
+  request.context = {
+    ...request.context,
+    user: injectAnonymousObject,
+  };
+}
+
+function canRequestMiddleware(feature) {
+  return function (request, response, next) {
+    const userTryingToRequest = request.context.user;
+
+    if (authorization.can(userTryingToRequest, feature)) {
+      return next();
+    }
+
+    throw new ForbiddenError({
+      action: `not allowed. feature ${feature} missing.`,
+      message: "user not allowed.",
+    });
+  };
+}
+
 const controller = {
   errorHandlers: {
     onNoMatch: onNoMatchHandler,
@@ -69,6 +133,8 @@ const controller = {
   },
   setSessionCookie,
   clearSessionCookie,
+  injectAnonymousOrUser,
+  canRequestMiddleware,
 };
 
 export default controller;

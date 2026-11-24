@@ -1,22 +1,19 @@
 import orchestrator from "tests/orchestrator.js";
-import activation from "models/activations.js";
+import webserver from "infra/webserver.js";
+import activation from "models/activations";
+import user from "models/user";
 
 beforeAll(async () => {
-  console.log("1. Waiting for services...");
   await orchestrator.waitForAllServices();
-  console.log("2. Services ready!");
-
-  console.log("3. Clearing database...");
+  await orchestrator.clearEmail();
   await orchestrator.clearDatabase();
-  console.log("4. Database cleared!");
-
-  console.log("5. Running migrations...");
   await orchestrator.runPendingMigrations();
-  console.log("6. Migrations completed!");
-}, 30000);
+});
 
 describe("Use case: Registration Flow (all successful)", () => {
   let createUserResponseBody;
+  let createSessionResponseBody;
+  let activationTokenId;
 
   test("Create user account", async () => {
     const createUserResponse = await fetch(
@@ -50,20 +47,77 @@ describe("Use case: Registration Flow (all successful)", () => {
   test("Receive activiation email", async () => {
     const lastEmail = await orchestrator.getLastEmail();
 
-    const activationToken = await activation.findOneByUserId(
-      createUserResponseBody.id,
-    );
-
-    console.log(lastEmail);
-
     expect(lastEmail.sender).toBe("<contato@fintab.com.br>");
     expect(lastEmail.recipients[0]).toBe("<registration.flow@curso.dev>");
     expect(lastEmail.subject).toBe("Ative seu cadastro no FinTab");
     expect(lastEmail.text).toContain("RegistrationFlow");
-    expect(lastEmail.text).toContain(`${activationToken.id}`);
+
+    activationTokenId = orchestrator.extractUUID(lastEmail.text);
+    expect(lastEmail.text).toContain(
+      `${webserver.getOrigin()}/cadastro/ativar/${activationTokenId}`,
+    );
+
+    const activationTokenObject =
+      await activation.findOneByTokenId(activationTokenId);
+
+    expect(activationTokenObject.user_id).toBe(createUserResponseBody.id);
+    expect(activationTokenObject.used_at).toBe(null);
   });
 
-  test("Activate account", async () => {});
-  test("Login", async () => {});
-  test("Get user information", async () => {});
+  test("Activate account", async () => {
+    const activateAccountResponse = await fetch(
+      `http://localhost:3000/api/v1/activations/${activationTokenId}`,
+      {
+        method: "PATCH",
+      },
+    );
+
+    expect(activateAccountResponse.status).toBe(200);
+
+    const activateAcctountResponseBody = await activateAccountResponse.json();
+
+    expect(activateAcctountResponseBody.used_at).not.toBeNaN();
+    const activatedUser = await user.findOneByUsername("RegistrationFlow");
+    expect(activatedUser.features).toEqual([
+      "create:session",
+      "read:session",
+      "update:user",
+    ]);
+  });
+
+  test("Login", async () => {
+    const createSessionResponse = await fetch(
+      "http://localhost:3000/api/v1/sessions",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: "registration.flow@curso.dev",
+          password: "RegistrationFlowPassword",
+        }),
+      },
+    );
+
+    expect(createSessionResponse.status).toBe(201);
+
+    createSessionResponseBody = await createSessionResponse.json();
+
+    expect(createSessionResponseBody.user_id).toBe(createUserResponseBody.id);
+  });
+
+  test("Get user information", async () => {
+    const userResponse = await fetch("http://localhost:3000/api/v1/user", {
+      headers: {
+        cookie: `session_id=${createSessionResponseBody.token}`,
+      },
+    });
+
+    expect(userResponse.status).toBe(200);
+
+    const userResponseBody = await userResponse.json();
+
+    expect(userResponseBody.id).toBe(createUserResponseBody.id);
+  });
 });
