@@ -1,25 +1,43 @@
 import { createRouter } from "next-connect";
 import controller from "infra/controllers.js";
 import migrator from "models/migrator.js";
+import authorization from "models/authorization.js";
 
 const router = createRouter();
 
-router.get(getHandler);
-router.post(postHandler);
+router.use(controller.injectAnonymousOrUser);
+router.get(controller.canRequestMiddleware("read:migration"), getHandler);
+router.post(controller.canRequestMiddleware("create:migration"), postHandler);
 
 export default router.handler(controller.errorHandlers);
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   const pendingMigrations = await migrator.listPendingMigrations();
-  response.status(200).json(pendingMigrations);
+
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:migration",
+    pendingMigrations,
+  );
+
+  response.status(200).json(secureOutputValues);
 }
 
 async function postHandler(request, response) {
+  const userTryingToPost = request.context.user;
   const migratedMigrations = await migrator.runPendingMigrations();
 
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToPost,
+    "read:migration",
+    migratedMigrations,
+  );
+
   if (migratedMigrations.length > 0) {
-    response.status(201).json(migratedMigrations);
+    response.status(201).json(secureOutputValues);
     return;
   }
-  response.status(200).json(migratedMigrations);
+
+  response.status(200).json(secureOutputValues);
 }

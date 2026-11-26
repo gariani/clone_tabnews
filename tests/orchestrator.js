@@ -60,8 +60,8 @@ async function createUser(userData = {}) {
   });
 }
 
-async function createSession(userId) {
-  return await session.create(userId);
+async function createSession(user) {
+  return await session.create(user);
 }
 
 async function sendEmail(message) {
@@ -98,6 +98,11 @@ async function createActiveUser(user) {
   return await activation.activateUserByUserId(user.id);
 }
 
+async function addFeaturesToUser(userObject, features) {
+  const updatedUser = await users.addFeatures(userObject.id, features);
+  return updatedUser;
+}
+
 const orchestrator = {
   waitForAllServices,
   clearDatabase,
@@ -109,6 +114,7 @@ const orchestrator = {
   getLastEmail,
   extractUUID,
   createActiveUser,
+  addFeaturesToUser,
 };
 
 export default orchestrator;

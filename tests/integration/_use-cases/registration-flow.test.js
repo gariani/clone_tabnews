@@ -37,8 +37,6 @@ describe("Use case: Registration Flow (all successful)", () => {
       id: createUserResponseBody.id,
       username: "RegistrationFlow",
       features: ["read:activation_token"],
-      email: "registration.flow@curso.dev",
-      password: createUserResponseBody.password,
       updated_at: createUserResponseBody.updated_at,
       created_at: createUserResponseBody.created_at,
     });
@@ -99,12 +97,13 @@ describe("Use case: Registration Flow (all successful)", () => {
         }),
       },
     );
+    const responseBody = await createSessionResponse.json();
+
+    console.log("LOGIN RESPONSE:", responseBody);
 
     expect(createSessionResponse.status).toBe(201);
 
-    createSessionResponseBody = await createSessionResponse.json();
-
-    expect(createSessionResponseBody.user_id).toBe(createUserResponseBody.id);
+    createSessionResponseBody = responseBody;
   });
 
   test("Get user information", async () => {

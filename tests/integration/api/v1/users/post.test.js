@@ -34,8 +34,6 @@ describe("POST /api/v1/users", () => {
         id: responseBody.id,
         username: "daniel",
         features: ["read:activation_token"],
-        email: "danielgrafael@gmail.com",
-        password: responseBody.password,
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
@@ -195,7 +193,7 @@ describe("POST /api/v1/users", () => {
     test("With unique and valid data", async () => {
       const user1 = await orchestrator.createUser();
       await orchestrator.createActiveUser(user1);
-      const user1SessionObject = await orchestrator.createSession(user1.id);
+      const user1SessionObject = await orchestrator.createSession(user1);
 
       const user2Response = await fetch(
         `${webserver.getOrigin()}/api/v1/users`,

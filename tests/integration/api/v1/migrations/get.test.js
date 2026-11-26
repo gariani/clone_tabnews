@@ -1,14 +1,75 @@
-import orchestrator from "tests/orchestrator";
+import orchestrator from "tests/orchestrator.js";
+import webserver from "infra/webserver.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
+  await orchestrator.runPendingMigrations();
 });
 
-describe("Get /api/v1/status", () => {
+describe("GET /api/v1/migrations", () => {
   describe("Anonymous user", () => {
-    test("Retrieving current system status", async () => {
-      const response = await fetch("http://localhost:3000/api/v1/migrations");
+    test("Retrieving pending migrations", async () => {
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+      );
+
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "user not allowed.",
+        action: "not allowed. feature read:migration missing.",
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Default user", () => {
+    test("Retrieving pending migrations", async () => {
+      const createdUser = await orchestrator.createUser();
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
+      const sessionObject = await orchestrator.createSession(activatedUser);
+
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+        {
+          headers: {
+            Cookie: `session_id=${sessionObject.token}`,
+          },
+        },
+      );
+
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "user not allowed.",
+        action: "not allowed. feature read:migration missing.",
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Privileged user", () => {
+    test("With `read:migration`", async () => {
+      const createdUser = await orchestrator.createUser();
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
+      await orchestrator.addFeaturesToUser(createdUser, ["read:migration"]);
+      const sessionObject = await orchestrator.createSession(activatedUser);
+
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+        {
+          headers: {
+            Cookie: `session_id=${sessionObject.token}`,
+          },
+        },
+      );
 
       expect(response.status).toBe(200);
 

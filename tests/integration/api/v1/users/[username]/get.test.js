@@ -24,12 +24,10 @@ describe("GET /api/v1/users/[username]", () => {
       const body = await response.json();
       expect(body).toEqual({
         id: body.id,
-        username: "SameCase",
         features: ["read:activation_token"],
-        email: "SameCase@gmail.com",
-        password: body.password,
         created_at: body.created_at,
         updated_at: body.updated_at,
+        username: "SameCase",
       });
     });
 
@@ -52,8 +50,6 @@ describe("GET /api/v1/users/[username]", () => {
         id: body.id,
         username: "DifferentCase",
         features: ["read:activation_token"],
-        email: "DifferentCase@gmail.com",
-        password: body.password,
         created_at: body.created_at,
         updated_at: body.updated_at,
       });

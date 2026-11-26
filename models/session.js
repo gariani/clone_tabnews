@@ -5,13 +5,15 @@ function getExpiration() {
   return 30 * 24 * 60 * 60 * 1000;
 }
 
-async function create(userId) {
+async function create(user) {
+  if (!user?.id) {
+    throw new Error("session.create() requires a user object with an id.");
+  }
+
   const token = crypto.randomBytes(48).toString("hex");
-
   const expiresAt = new Date(Date.now() + getExpiration());
-  const newSession = await runInsertQuery(token, userId, expiresAt);
 
-  return newSession;
+  return runInsertQuery(token, user.id, expiresAt);
 }
 
 async function runInsertQuery(token, userId, expiresAt) {

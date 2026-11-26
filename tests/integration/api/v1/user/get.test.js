@@ -17,7 +17,7 @@ describe("GET /api/v1/user", () => {
         features: ["read:session"],
       });
 
-      const sessionObject = await orchestrator.createSession(createUser.id);
+      const sessionObject = await orchestrator.createSession(createUser);
       const activatedUser = await orchestrator.createActiveUser(createUser);
 
       const response = await fetch("http://localhost:3000/api/v1/user", {
@@ -110,7 +110,7 @@ describe("GET /api/v1/user", () => {
         features: ["create:session", "read:session"],
       });
 
-      const sessionObject = await orchestrator.createSession(createUser.id);
+      const sessionObject = await orchestrator.createSession(createUser);
 
       await orchestrator.createActiveUser(createUser);
 
@@ -144,7 +144,7 @@ describe("GET /api/v1/user", () => {
         features: ["read:activation_token"],
       });
 
-      const sessionObject = await orchestrator.createSession(createdUser.id);
+      const sessionObject = await orchestrator.createSession(createdUser);
       const activatedUser = await orchestrator.createActiveUser(createdUser);
 
       jest.useRealTimers();
@@ -164,7 +164,6 @@ describe("GET /api/v1/user", () => {
         username: "SessionAboutToBeInvalid",
         features: ["create:session", "read:session", "update:user"],
         email: createdUser.email,
-        password: createdUser.password,
         created_at: createdUser.created_at.toISOString(),
         updated_at: activatedUser.updated_at.toISOString(),
       });

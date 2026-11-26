@@ -13,17 +13,24 @@ router.patch(controller.canRequestMiddleware("update:user"), patchHandler);
 export default router.handler(controller.errorHandlers);
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   const userInputValues = request.query.username;
-  const result = await user.findOneByUsername(userInputValues);
+  const userFound = await user.findOneByUsername(userInputValues);
 
-  if (result) {
-    return response.status(200).json(result);
+  if (!userFound) {
+    throw new NotFoundError({
+      message: "Username not found",
+      action: "Try another one",
+    });
   }
 
-  throw new NotFoundError({
-    message: "Username not found",
-    action: "Try another one",
-  });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:user",
+    userFound,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function patchHandler(request, response) {
@@ -32,7 +39,6 @@ async function patchHandler(request, response) {
   const userTryingToPatch = request.context.user;
 
   if (!userFound) {
-    console.log(username);
     throw new NotFoundError({
       message: "Username not found",
       action: "Try another one",
@@ -43,7 +49,6 @@ async function patchHandler(request, response) {
 
   const targetUser = await user.findOneByUsername(username);
   if (!authorization.can(userTryingToPatch, "update:user", targetUser)) {
-    console.log(targetUser);
     throw new ForbiddenError({
       message: "This user does not have permission to update another user.",
       action: "Check the user features and credentials.",
@@ -66,5 +71,11 @@ async function patchHandler(request, response) {
 
   const updatedUser = await user.update(userFound);
 
-  if (updatedUser) return response.status(200).json(updatedUser);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToPatch,
+    "read:user",
+    updatedUser,
+  );
+
+  if (updatedUser) return response.status(200).json(secureOutputValues);
 }

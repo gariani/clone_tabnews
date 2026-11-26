@@ -31,7 +31,7 @@ describe("DELETE /api/v1/sessions", () => {
 
       const createUser = await orchestrator.createUser({});
 
-      const sessionObject = await orchestrator.createSession(createUser.id);
+      const sessionObject = await orchestrator.createSession(createUser);
 
       jest.useRealTimers();
 
@@ -48,7 +48,7 @@ describe("DELETE /api/v1/sessions", () => {
     test("With valid session", async () => {
       const createUser = await orchestrator.createUser({});
 
-      const sessionObject = await orchestrator.createSession(createUser.id);
+      const sessionObject = await orchestrator.createSession(createUser);
 
       const response = await fetch("http://localhost:3000/api/v1/sessions", {
         method: "DELETE",

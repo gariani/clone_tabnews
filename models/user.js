@@ -30,7 +30,6 @@ async function validateField(field, value) {
   }
 
   if (await checkAlreadyExists(field, value)) {
-    console.log({ field, value });
     throw new ValidationError({
       message: `${field} already in use`,
       action: `provide another ${field}`,
@@ -132,6 +131,15 @@ async function setFeatures(userId, features) {
   return result.rows[0];
 }
 
+async function addFeatures(userId, features) {
+  const result = await database.query({
+    text: "UPDATE users SET features = array_cat(features, $2::varchar[]), updated_at = timezone('utc', now()) WHERE id = $1::uuid RETURNING *",
+    values: [userId, features],
+  });
+
+  return result.rows[0];
+}
+
 const user = {
   create,
   update,
@@ -141,6 +149,7 @@ const user = {
   findOneById,
   hashPassword,
   setFeatures,
+  addFeatures,
 };
 
 export default user;

@@ -1,40 +1,87 @@
-import orchestrator from "tests/orchestrator";
+import orchestrator from "tests/orchestrator.js";
+import webserver from "infra/webserver.js";
+import { version as uuidVersion } from "uuid";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
+  await orchestrator.runPendingMigrations();
 });
 
 describe("POST /api/v1/migrations", () => {
-  describe("Anonymous user: ", () => {
-    describe("Running pending migrations", () => {
-      test("For the first time", async () => {
-        const response1 = await fetch(
-          "http://localhost:3000/api/v1/migrations",
-          {
-            method: "POST",
-          },
-        );
+  describe("Anonymous user", () => {
+    test("Running pending migrations", async () => {
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+        {
+          method: "POST",
+        },
+      );
 
-        expect(response1.status).toBe(201);
+      expect(response.status).toBe(403);
 
-        const response1Body = await response1.json();
+      const responseBody = await response.json();
 
-        expect(Array.isArray(response1Body)).toBe(true);
-        expect(response1Body.length).toBeGreaterThan(0);
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "user not allowed.",
+        action: "not allowed. feature create:migration missing.",
+        status_code: 403,
       });
     });
-    test("For the second time", async () => {
-      const response2 = await fetch("http://localhost:3000/api/v1/migrations", {
-        method: "POST",
+  });
+
+  describe("Default user", () => {
+    test("Running pending migrations", async () => {
+      const createdUser = await orchestrator.createUser();
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
+      const sessionObject = await orchestrator.createSession(activatedUser);
+
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+        {
+          method: "POST",
+          headers: {
+            Cookie: `session_id=${sessionObject.token}`,
+          },
+        },
+      );
+
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "user not allowed.",
+        action: "not allowed. feature create:migration missing.",
+        status_code: 403,
       });
+    });
+  });
 
-      expect(response2.status).toBe(200);
+  describe("Privileged user", () => {
+    test("With `create:migration`", async () => {
+      const createdUser = await orchestrator.createUser();
+      const activatedUser = await orchestrator.createActiveUser(createdUser);
+      await orchestrator.addFeaturesToUser(createdUser, ["create:migration"]);
+      const sessionObject = await orchestrator.createSession(activatedUser);
 
-      const response2Body = await response2.json();
+      const response = await fetch(
+        `${webserver.getOrigin()}/api/v1/migrations`,
+        {
+          method: "POST",
+          headers: {
+            Cookie: `session_id=${sessionObject.token}`,
+          },
+        },
+      );
 
-      expect(Array.isArray(response2Body)).toBe(true);
-      expect(response2Body.length).toBe(0);
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(Array.isArray(responseBody)).toBe(true);
     });
   });
 });

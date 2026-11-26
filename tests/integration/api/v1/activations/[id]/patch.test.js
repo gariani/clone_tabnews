@@ -1,6 +1,4 @@
-import { version as uuidVersion } from "uuid";
 import activation from "models/activations.js";
-import user from "models/user.js";
 import orchestrator from "tests/orchestrator.js";
 import webserver from "infra/webserver.js";
 
