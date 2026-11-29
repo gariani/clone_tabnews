@@ -21,8 +21,8 @@ function onNoMatchHandler(request, response) {
 }
 
 function onErrorHandler(error, request, response) {
-  console.error("UNHANDLED ERROR:", error);
-  console.error("ERROR STACK:", error.stack);
+  // console.error("UNHANDLED ERROR:", error);
+  // console.error("ERROR STACK:", error.stack);
 
   if (error instanceof ValidationError) {
     return response.status(error.statusCode).json(error);

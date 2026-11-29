@@ -99,7 +99,7 @@ describe("Use case: Registration Flow (all successful)", () => {
     );
     const responseBody = await createSessionResponse.json();
 
-    console.log("LOGIN RESPONSE:", responseBody);
+    // console.log("LOGIN RESPONSE:", responseBody);
 
     expect(createSessionResponse.status).toBe(201);
 

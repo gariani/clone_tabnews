@@ -118,7 +118,7 @@ function filterOutput(user, feature, resource) {
       },
     };
 
-    console.log(output);
+    // console.log(output);
 
     if (can(user, "read:status:all")) {
       output.dependencies.database.version =
