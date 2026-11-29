@@ -1,16 +1,18 @@
 import { createRouter } from "next-connect";
 import database from "infra/database.js";
-
+import authorization from "models/authorization.js";
 import controller from "infra/controllers.js";
 
 const router = createRouter();
 
+router.use(controller.injectAnonymousOrUser);
 router.get(getHandler);
 
 export default router.handler(controller.errorHandlers);
 
 async function getHandler(request, response) {
   const updatedAt = new Date().toISOString();
+  const userTryingToGet = request.context.user;
 
   const dbMaxConn = await databaseMaxConnections2();
   const dbVersion = await databaseVersion();
@@ -23,7 +25,15 @@ async function getHandler(request, response) {
     db_version: dbVersion,
   };
 
-  return response.status(200).json(responseBdy);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:status",
+    responseBdy,
+  );
+
+  console.log("here3");
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function databaseVersion() {

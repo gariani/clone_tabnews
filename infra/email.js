@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { ServiceError } from "infra/errors.js";
 
 const emailHttpURL = `http://${process.env.EMAIL_HTTP_HOST}:${process.env.EMAIL_HTTP_PORT}`;
 
@@ -17,7 +18,14 @@ async function clearEmail() {
 }
 
 async function sendEmail(email) {
-  await transported.sendMail(email);
+  try {
+    await transported.sendMail(email);
+  } catch (error) {
+    throw new ServiceError({
+      message: "It has not been possible to send the email.",
+      action: "Check for the email service",
+    });
+  }
 }
 
 async function getEmails() {

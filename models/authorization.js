@@ -110,12 +110,8 @@ function filterOutput(user, feature, resource) {
   if (feature === "read:status") {
     const output = {
       updated_at: resource.updated_at,
-      dependencies: {
-        database: {
-          max_connections: resource.dependencies.database.max_connections,
-          opened_connections: resource.dependencies.database.opened_connections,
-        },
-      },
+      db_max_conn: resource.db_max_conn,
+      db_total_active_connections: resource.db_total_active_connections,
     };
 
     // console.log(output);
