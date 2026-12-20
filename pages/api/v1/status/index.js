@@ -31,8 +31,6 @@ async function getHandler(request, response) {
     responseBdy,
   );
 
-  console.log("here3");
-
   return response.status(200).json(secureOutputValues);
 }
 

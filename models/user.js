@@ -5,6 +5,7 @@ import password from "models/password.js";
 async function create(userInputValues) {
   await validateField("username", userInputValues.username);
   await validateField("email", userInputValues.email);
+
   const hash = await hashPassword(userInputValues);
   userInputValues.password = hash;
 
@@ -58,7 +59,6 @@ async function runInsertQuery(userInputValues) {
       userInputValues.features,
     ],
   });
-
   return results.rows[0];
 }
 

@@ -18,6 +18,7 @@ async function postHandler(request, response) {
   const newUser = await user.create(userInputValues);
 
   const activationToken = await activation.create(newUser.id);
+
   await activation.sendEmailActivator(newUser, activationToken);
 
   const secureOutputValues = authorization.filterOutput(

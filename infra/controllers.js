@@ -13,6 +13,7 @@ import {
   AuthenticationError,
   InvalidSessionError,
   ForbiddenError,
+  ServiceError,
 } from "infra/errors";
 
 function onNoMatchHandler(request, response) {
@@ -38,6 +39,8 @@ function onErrorHandler(error, request, response) {
   } else if (error instanceof InvalidSessionError) {
     return response.status(error.statusCode).json(error);
   } else if (error instanceof ForbiddenError) {
+    return response.status(error.statusCode).json(error);
+  } else if (error instanceof ServiceError) {
     return response.status(error.statusCode).json(error);
   }
 

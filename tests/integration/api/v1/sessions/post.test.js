@@ -3,7 +3,7 @@ import password from "models/password";
 import { version as uuidVersion } from "uuid";
 import session from "models/session.js";
 import setCookieParser from "set-cookie-parser";
-import user from "models/user.js";
+import webserver from "infra/webserver.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -18,16 +18,19 @@ describe("POST /api/v1/users", () => {
         password: "correct-password",
       });
 
-      const response2 = await fetch("http://localhost:3000/api/v1/sessions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response2 = await fetch(
+        `${webserver.getOrigin()}/api/v1/sessions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: "email.incorrect@daniel.com",
+            password: "correct-password",
+          }),
         },
-        body: JSON.stringify({
-          email: "email.incorrect@daniel.com",
-          password: "correct-password",
-        }),
-      });
+      );
 
       expect(response2.status).toBe(401);
 
@@ -46,16 +49,19 @@ describe("POST /api/v1/users", () => {
         password: "correct-password",
       });
 
-      const response2 = await fetch("http://localhost:3000/api/v1/sessions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response2 = await fetch(
+        `${webserver.getOrigin()}/api/v1/sessions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: "correct_email@gmail.com",
+            password: "incorrect-password",
+          }),
         },
-        body: JSON.stringify({
-          email: "correct_email@gmail.com",
-          password: "incorrect-password",
-        }),
-      });
+      );
 
       expect(response2.status).toBe(401);
 
@@ -71,16 +77,19 @@ describe("POST /api/v1/users", () => {
     test("With incorrect `email` but incorrect `password`", async () => {
       await orchestrator.createUser({});
 
-      const response2 = await fetch("http://localhost:3000/api/v1/sessions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response2 = await fetch(
+        `${webserver.getOrigin()}/api/v1/sessions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: "incorrect_email@gmail.com",
+            password: "incorrect-password",
+          }),
         },
-        body: JSON.stringify({
-          email: "incorrect_email@gmail.com",
-          password: "incorrect-password",
-        }),
-      });
+      );
 
       expect(response2.status).toBe(401);
 
@@ -101,16 +110,19 @@ describe("POST /api/v1/users", () => {
 
       await orchestrator.createActiveUser(createdUser);
 
-      const response2 = await fetch("http://localhost:3000/api/v1/sessions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const response2 = await fetch(
+        `${webserver.getOrigin()}/api/v1/sessions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: "tudo.correto@gmail.com",
+            password: "tudocorreto",
+          }),
         },
-        body: JSON.stringify({
-          email: "tudo.correto@gmail.com",
-          password: "tudocorreto",
-        }),
-      });
+      );
 
       expect(response2.status).toBe(201);
 

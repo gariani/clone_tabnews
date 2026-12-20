@@ -6,6 +6,7 @@ import session from "models/session.js";
 import email from "infra/email.js";
 import activation from "models/activations.js";
 import { randomUUID } from "node:crypto";
+import webserver from "infra/webserver.js";
 
 const emailHttpUrl = `http://${process.env.EMAIL_HTTP_HOST}:${process.env.EMAIL_HTTP_PORT}`;
 
@@ -22,7 +23,7 @@ async function waitForAllServices() {
     return retry(fetchStatusPage, retryOptions);
 
     async function fetchStatusPage() {
-      const response = await fetch("http://localhost:3000/api/v1/status");
+      const response = await fetch(`${webserver.getOrigin()}/api/v1/status`);
       if (response.status !== 200) {
         throw Error();
       }

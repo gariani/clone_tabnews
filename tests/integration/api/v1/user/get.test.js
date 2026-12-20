@@ -2,6 +2,7 @@ import orchestrator from "tests/orchestrator.js";
 import session from "models/session.js";
 import { version as uuidVersion } from "uuid";
 import setCookieParser from "set-cookie-parser";
+import webserver from "infra/webserver.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -20,7 +21,7 @@ describe("GET /api/v1/user", () => {
       const sessionObject = await orchestrator.createSession(createUser);
       const activatedUser = await orchestrator.createActiveUser(createUser);
 
-      const response = await fetch("http://localhost:3000/api/v1/user", {
+      const response = await fetch(`${webserver.getOrigin()}/api/v1/user`, {
         headers: {
           cookie: `session_id=${sessionObject.token}`,
         },
@@ -84,7 +85,7 @@ describe("GET /api/v1/user", () => {
       const nonexistent =
         "83842cbc93a51bfb2f358fa392a1798fba9ac97d51bd75b125878d4ae8d42670c99632931075a9b86c185b13d4e38c29";
 
-      const response = await fetch("http://localhost:3000/api/v1/user", {
+      const response = await fetch(`${webserver.getOrigin()}/api/v1/user`, {
         headers: {
           cookie: `session_id=${nonexistent}`,
         },
@@ -116,7 +117,7 @@ describe("GET /api/v1/user", () => {
 
       jest.useRealTimers();
 
-      const response = await fetch("http://localhost:3000/api/v1/user", {
+      const response = await fetch(`${webserver.getOrigin()}/api/v1/user`, {
         headers: {
           cookie: `session_id=${sessionObject.token}`,
         },
@@ -149,7 +150,7 @@ describe("GET /api/v1/user", () => {
 
       jest.useRealTimers();
 
-      const response = await fetch("http://localhost:3000/api/v1/user", {
+      const response = await fetch(`${webserver.getOrigin()}/api/v1/user`, {
         headers: {
           Cookie: `session_id=${sessionObject.token}`,
         },

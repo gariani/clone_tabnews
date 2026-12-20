@@ -15,8 +15,12 @@ describe("PATCH /api/v1/users/[username]", () => {
     test("Wiht unique `username`", async () => {
       const createdUser = await orchestrator.createUser();
 
+      const origin = webserver.getOrigin();
+
+      console.log("WEB SERVER ORIGIN:", origin);
+
       const response = await fetch(
-        `http://localhost:3000/api/v1/users/${createdUser.username}`,
+        `${webserver.getOrigin()}/api/v1/users/${createdUser.username}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -45,7 +49,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       const sessionObject = await orchestrator.createSession(activatedUser);
 
       const response = await fetch(
-        "http://localhost:3000/api/v1/users/NonExistentUser",
+        `${webserver.getOrigin()}/api/v1/users/NonExistentUser`,
         {
           method: "PATCH",
           headers: {
@@ -109,7 +113,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         await orchestrator.createSession(activatedUserB);
 
       const userBResponse = await fetch(
-        `http://localhost:3000/api/v1/users/${userA.username}`,
+        `${webserver.getOrigin()}/api/v1/users/${userA.username}`,
         {
           method: "PATCH",
           headers: {
@@ -151,7 +155,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         await orchestrator.createSession(activatedUser4);
 
       const user3Response = await fetch(
-        `http://localhost:3000/api/v1/users/${user4.username}`,
+        `${webserver.getOrigin()}/api/v1/users/${user4.username}`,
         {
           method: "PATCH",
           headers: {
@@ -184,7 +188,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       const sessionObject = await orchestrator.createSession(activatedUser);
 
       const user3Response = await fetch(
-        `http://localhost:3000/api/v1/users/${user5.username}`,
+        `${webserver.getOrigin()}/api/v1/users/${user5.username}`,
         {
           method: "PATCH",
           headers: {
@@ -221,7 +225,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       const sessionObject = await orchestrator.createSession(activatedUser);
 
       const user3Response = await fetch(
-        "http://localhost:3000/api/v1/users/newpassworduser1",
+        `${webserver.getOrigin()}/api/v1/users/newpassworduser1`,
         {
           method: "PATCH",
           headers: {
@@ -275,7 +279,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       );
 
       const response = await fetch(
-        `http://localhost:3000/api/v1/users/${defaultUser.username}`,
+        `${webserver.getOrigin()}/api/v1/users/${defaultUser.username}`,
         {
           method: "PATCH",
           headers: {

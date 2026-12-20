@@ -18,7 +18,7 @@ async function sendEmailActivator(user, activationToken) {
     subject: "Ative seu cadastro no FinTab",
     text: `${user.username} clique no link para ativar seu acesso:
 
-    ${webserver.getOrigin()}/cadastro/ativar/${activationToken.id}
+    ${webserver.getOrigin()}/register/activate/${activationToken.id}
 
     `,
   });
@@ -26,6 +26,7 @@ async function sendEmailActivator(user, activationToken) {
 
 async function create(userId) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILISECONDS);
+
   return await runInsertQuery(userId, expiresAt);
 }
 

@@ -1,5 +1,6 @@
 import { version as uuidVersion } from "uuid";
 import orchestrator from "tests/orchestrator.js";
+import webserver from "infra/webserver.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -18,7 +19,7 @@ describe("GET /api/v1/users/[username]", () => {
       });
 
       const response = await fetch(
-        "http://localhost:3000/api/v1/users/SameCase",
+        `${webserver.getOrigin()}/api/v1/users/SameCase`,
       );
 
       const body = await response.json();
@@ -40,7 +41,7 @@ describe("GET /api/v1/users/[username]", () => {
       });
 
       const response = await fetch(
-        "http://localhost:3000/api/v1/users/differentcase",
+        `${webserver.getOrigin()}/api/v1/users/differentcase`,
       );
 
       const body = await response.json();
@@ -57,7 +58,7 @@ describe("GET /api/v1/users/[username]", () => {
 
     test("Non-existent user", async () => {
       const response = await fetch(
-        "http://localhost:3000/api/v1/users/NotExists",
+        `${webserver.getOrigin()}/api/v1/users/NotExists`,
       );
 
       const body = await response.json();

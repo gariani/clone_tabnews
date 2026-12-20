@@ -17,7 +17,7 @@ describe("Use case: Registration Flow (all successful)", () => {
 
   test("Create user account", async () => {
     const createUserResponse = await fetch(
-      "http://localhost:3000/api/v1/users",
+      `${webserver.getOrigin()}/api/v1/users`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -52,7 +52,7 @@ describe("Use case: Registration Flow (all successful)", () => {
 
     activationTokenId = orchestrator.extractUUID(lastEmail.text);
     expect(lastEmail.text).toContain(
-      `${webserver.getOrigin()}/cadastro/ativar/${activationTokenId}`,
+      `${webserver.getOrigin()}/register/activate/${activationTokenId}`,
     );
 
     const activationTokenObject =
@@ -64,7 +64,7 @@ describe("Use case: Registration Flow (all successful)", () => {
 
   test("Activate account", async () => {
     const activateAccountResponse = await fetch(
-      `http://localhost:3000/api/v1/activations/${activationTokenId}`,
+      `${webserver.getOrigin()}/api/v1/activations/${activationTokenId}`,
       {
         method: "PATCH",
       },
@@ -85,7 +85,7 @@ describe("Use case: Registration Flow (all successful)", () => {
 
   test("Login", async () => {
     const createSessionResponse = await fetch(
-      "http://localhost:3000/api/v1/sessions",
+      `${webserver.getOrigin()}/api/v1/sessions`,
       {
         method: "POST",
         headers: {
@@ -107,7 +107,7 @@ describe("Use case: Registration Flow (all successful)", () => {
   });
 
   test("Get user information", async () => {
-    const userResponse = await fetch("http://localhost:3000/api/v1/user", {
+    const userResponse = await fetch(`${webserver.getOrigin()}/api/v1/user`, {
       headers: {
         cookie: `session_id=${createSessionResponseBody.token}`,
       },
